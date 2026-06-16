@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advance Instrumentation Reviewer</title>
+    <style>
+        :root {
+            --primary-color: #3b82f6; /* Brighter blue for dark mode */
+            --bg-color: #121212; /* Black background */
+            --card-bg: #1e1e1e; /* Dark gray card */
+            --text-color: #e0e0e0; /* Light gray text */
+            --border-color: #333333;
+            --btn-bg: #2c2c2c;
+            --btn-hover: #3c3c3c;
+            --correct-color: #28a745;
+            --wrong-color: #dc3545;
+            --shuffle-color: #8b5cf6; /* Purple for shuffle button */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .reviewer-card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 600px;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .header h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+        }
+
+        .stats-container {
+            text-align: right;
+        }
+
+        .progress {
+            font-size: 0.9rem;
+            color: #a0a0a0;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .score {
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--correct-color);
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background-color: var(--btn-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            padding: 12px 15px;
+            font-size: 1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-color);
+        }
+
+        .option-btn:hover {
+            background-color: var(--btn-hover);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            color: #888;
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-color);
+            color: white;
+            border-color: var(--correct-color);
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong-color);
+            color: white;
+            border-color: var(--wrong-color);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .nav-btn:hover {
+            background-color: #2563eb;
+        }
+
+        .nav-btn:disabled {
+            background-color: #444;
+            color: #777;
+            cursor: not-allowed;
+        }
+
+        .shuffle-btn {
+            background-color: var(--shuffle-color);
+            flex: 1;
+        }
+
+        .shuffle-btn:hover {
+            background-color: #7c3aed;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="reviewer-card">
+        <div class="header">
+            <h2> Set of Questions :P </h2>
+            <div class="stats-container">
+                <div class="progress" id="progress-text">Question 1</div>
+                <div class="score" id="score-text">Score: 0</div>
+            </div>
+        </div>
+
+        <div class="question-text" id="question-text">Loading question...</div>
+        
+        <div class="options-container" id="options-container">
+            </div>
+
+        <div class="controls">
+            <button class="nav-btn" id="prev-btn" onclick="prevQuestion()" disabled>Previous</button>
+            <button class="nav-btn shuffle-btn" onclick="shuffleQuestions()">Shuffle Questions</button>
+            <button class="nav-btn" id="next-btn" onclick="nextQuestion()">Next</button>
+        </div>
+    </div>
+
+    <script>
+        let questionsData = [
+            { q: "1. What does OSH stand for in the context of workplace safety?", options: ["A. Operational Standards and Health", "B. Occupational Safety and Health", "C. Organizational System Hazards", "D. Occupational Security and Handling"], answer: "B. Occupational Safety and Health" },
+            { q: "2. Which 5S step involves removing unnecessary items from the work area?", options: ["A. Seiton (Set-in-Order)", "B. Seiso (Shine)", "C. Seiri (Sort)", "D. Shitsuke (Sustain)"], answer: "C. Seiri (Sort)" },
+            { q: "3. In an open-loop control system, how is the output determined?", options: ["A. By predefined settings without feedback", "B. By continuously measuring the error", "C. By comparing the desired output to the sensor data", "D. By using a PID controller"], answer: "A. By predefined settings without feedback" },
+            { q: "4. What is the definition of a 'setpoint' in a control system?", options: ["A. The dynamic feature of the process", "B. The difference between the measured variable and the error", "C. A value for a process variable that is desired to be maintained", "D. The physical change in the final control device"], answer: "C. A value for a process variable that is desired to be maintained" },
+            { q: "5. Which control strategy reduces steady-state error by considering past errors and accumulating them over time?", options: ["A. Proportional Control (P)", "B. Integral Control (I)", "C. Derivative Control (D)", "D. On-off Control"], answer: "B. Integral Control (I)" },
+            { q: "6. Which process variable is adjusted dynamically to keep the output at its setpoint?", options: ["A. Controlled variable", "B. Disturbance variable", "C. Manipulated variable", "D. Load variable"], answer: "C. Manipulated variable" },
+            { q: "7. Flow is defined as:", options: ["A. Force per unit area", "B. Volume per unit of time at a specified temperature and pressure", "C. The degree of hotness or coldness of a body", "D. The height of a liquid column"], answer: "B. Volume per unit of time at a specified temperature and pressure" },
+            { q: "8. What does P&ID stand for?", options: ["A. Process and Industrial Design", "B. Piping and Instrumentation Diagram", "C. Pressure and Instrument Data", "D. Pneumatic and Integration Drawing"], answer: "B. Piping and Instrumentation Diagram" },
+            { q: "9. What is the standard range for a pneumatic signal in industrial instrumentation?", options: ["A. 4–20 mA", "B. 0–10 V", "C. 3–15 psig", "D. 0–100%"], answer: "C. 3–15 psig" },
+            { q: "10. What is the most common standard analog signal used in instrumentation?", options: ["A. 3–15 psig", "B. 4–20 mA", "C. 1–5 V", "D. 0–50 mV"], answer: "B. 4–20 mA" },
+            { q: "11. In the tag number 'FT-101', what does 'FT' represent?", options: ["A. Flow Transmitter", "B. Field Temperature", "C. Final Transducer", "D. Flow Transducer"], answer: "A. Flow Transmitter" },
+            { q: "12. Which standard is most widely used for P&ID symbols globally?", options: ["A. IEEE", "B. OSHA", "C. ISA (International Society of Automation)", "D. NEMA"], answer: "C. ISA (International Society of Automation)" },
+            { q: "13. In P&ID symbols, what does a solid line typically represent?", options: ["A. Pneumatic signal", "B. Electric signal", "C. Process flow line", "D. Capillary tube"], answer: "C. Process flow line" },
+            { q: "14. In P&ID, what shape represents a Programmable Logic Controller (PLC) in a control room?", options: ["A. A circle with a horizontal line", "B. A diamond inside a square", "C. A hexagon", "D. A triangle"], answer: "B. A diamond inside a square" },
+            { q: "15. According to Ohm’s Law, what is the formula for Voltage (V)?", options: ["A. V = I / R", "B. V = R / I", "C. V = I x R", "D. V = P / I"], answer: "C. V = I x R" },
+            { q: "16. Which law states that the pressure and volume of a gas are inversely proportional at a constant temperature?", options: ["A. Ohm's Law", "B. Newton's First Law", "C. Boyle's Law", "D. Hooke's Law"], answer: "C. Boyle's Law" },
+            { q: "17. Hooke’s Law is fundamental to the operation of which type of sensor?", options: ["A. Thermocouple", "B. Strain Gauge", "C. Magnetic flow meter", "D. Ultrasonic level sensor"], answer: "B. Strain Gauge" },
+            { q: "18. What is defined as the internal force per unit area that develops within a material when an external force is applied?", options: ["A. Strain", "B. Stress", "C. Inertia", "D. Span"], answer: "B. Stress" },
+            { q: "19. Which term describes the difference between the upper limit and lower limit of an instrument’s measurement range?", options: ["A. Span", "B. Range", "C. Resolution", "D. Sensitivity"], answer: "A. Span" },
+            { q: "20. A device that detects a physical change and provides a raw, unprocessed signal is called a:", options: ["A. Transmitter", "B. Transducer", "C. Sensor", "D. Actuator"], answer: "C. Sensor" },
+            { q: "21. A device that converts a physical signal into another form (e.g., heat to voltage) is a:", options: ["A. Sensor", "B. Transducer", "C. Transmitter", "D. Controller"], answer: "B. Transducer" },
+            { q: "22. If a temperature sensor has a range of -50°C to 150°C, what is its span?", options: ["A. 100°C", "B. 150°C", "C. 200°C", "D. -50°C"], answer: "C. 200°C" },
+            { q: "23. Pressure measured relative to atmospheric pressure is called:", options: ["A. Absolute Pressure", "B. Differential Pressure", "C. Vacuum Pressure", "D. Gauge Pressure"], answer: "D. Gauge Pressure" },
+            { q: "24. Which mechanical pressure device uses a curved, hollow tube that straightens as pressure increases?", options: ["A. Diaphragm Gauge", "B. Bellows Gauge", "C. Bourdon Tube", "D. Manometer"], answer: "C. Bourdon Tube" },
+            { q: "25. A U-shaped tube filled with liquid used to measure pressure is called a:", options: ["A. Manometer", "B. Strain Gauge", "C. Resonant Sensor", "D. Bellows"], answer: "A. Manometer" },
+            { q: "26. Which type of pressure sensor uses quartz crystals that generate voltage under pressure?", options: ["A. Capacitive Pressure Sensor", "B. Piezoelectric Pressure Sensor", "C. Strain Gauge", "D. MEMS Sensor"], answer: "B. Piezoelectric Pressure Sensor" },
+            { q: "27. Which level measurement method uses physical contact to determine level height?", options: ["A. Indirect Level Measurement", "B. Direct Level Measurement", "C. Point Level Measurement", "D. Continuous Level Measurement"], answer: "B. Direct Level Measurement" },
+            { q: "28. Which mechanical level device consists of a transparent tube attached to a tank to show the liquid level visually?", options: ["A. Float Level Gauge", "B. Sight Glass", "C. Dipstick", "D. Radar Sensor"], answer: "B. Sight Glass" },
+            { q: "29. Which electronic level sensor uses sound waves to measure liquid or solid levels without contact?", options: ["A. Ultrasonic Level Sensor", "B. Radar Level Sensor", "C. Capacitive Level Sensor", "D. Optical Level Sensor"], answer: "A. Ultrasonic Level Sensor" },
+            { q: "30. Which level sensor relies on microwave signals and is highly accurate in extreme temperature or pressure conditions?", options: ["A. Resistive Tape", "B. Ultrasonic Sensor", "C. Radar Level Sensor", "D. Float Gauge"], answer: "C. Radar Level Sensor" },
+            { q: "31. Measuring the mass of a fluid passing through a point over time is known as:", options: ["A. Volumetric Flow Measurement", "B. Direct Flow Measurement", "C. Indirect Flow Measurement", "D. Mass Flow Measurement"], answer: "D. Mass Flow Measurement" },
+            { q: "32. Which variable area flow meter uses a floating object inside a tapered tube?", options: ["A. Orifice Plate", "B. Turbine Flow Meter", "C. Rotameter", "D. Vortex Flow Meter"], answer: "C. Rotameter" },
+            { q: "33. Which flow meter uses a thin plate with a hole to create a pressure drop for flow calculation?", options: ["A. Orifice Plate", "B. Coriolis Meter", "C. Magnetic Flow Meter", "D. Ultrasonic Flow Meter"], answer: "A. Orifice Plate" },
+            { q: "34. Which flow meter is ideal for conductive fluids and uses electromagnetic fields to measure velocity?", options: ["A. Thermal Mass Flow Meter", "B. Vortex Flow Meter", "C. Magnetic Flow Meter", "D. Rotameter"], answer: "C. Magnetic Flow Meter" },
+            { q: "35. Which flow meter directly measures mass flow using the Coriolis force principle?", options: ["A. Coriolis Flow Meter", "B. Turbine Flow Meter", "C. Ultrasonic Flow Meter", "D. Orifice Plate"], answer: "A. Coriolis Flow Meter" },
+            { q: "36. Which mechanical temperature device uses two metals with different expansion rates that bend to indicate temperature?", options: ["A. Liquid-in-Glass Thermometer", "B. Pressure Thermometer", "C. Bimetallic Strip Thermometer", "D. Thermocouple"], answer: "C. Bimetallic Strip Thermometer" },
+            { q: "37. Which device consists of two dissimilar metals that generate a voltage based on a temperature difference?", options: ["A. RTD", "B. Thermistor", "C. Thermocouple", "D. Pyrometer"], answer: "C. Thermocouple" },
+            { q: "38. What does RTD stand for in temperature measurement?", options: ["A. Resistance Temperature Detector", "B. Rapid Thermal Device", "C. Radiant Temperature Diode", "D. Reactive Thermal Detector"], answer: "A. Resistance Temperature Detector" },
+            { q: "39. Which non-contact temperature device measures infrared radiation emitted by an object?", options: ["A. Thermistor", "B. Infrared Thermometer (Pyrometer)", "C. RTD", "D. Thermocouple"], answer: "B. Infrared Thermometer (Pyrometer)" },
+            { q: "40. What is the primary medium used to generate mechanical motion in a pneumatic system?", options: ["A. Hydraulic fluid", "B. Water", "C. Compressed air or gas", "D. Electricity"], answer: "C. Compressed air or gas" },
+            { q: "41. In an Air Service Unit (ASU), what does the abbreviation FRL stand for?", options: ["A. Flow, Resistance, Level", "B. Filter, Regulator, Lubricator", "C. Force, Rate, Limit", "D. Fluid, Return, Line"], answer: "B. Filter, Regulator, Lubricator" },
+            { q: "42. What is the function of a directional control valve?", options: ["A. To maintain a consistent pressure within the system", "B. To regulate the direction of airflow to actuators", "C. To adjust the speed of actuators by controlling air volume", "D. To generate compressed air"], answer: "B. To regulate the direction of airflow to actuators" },
+            { q: "43. In the naming convention of a '5/2 Directional Valve,' what does the '5' represent?", options: ["A. Number of switching positions", "B. Maximum pressure in bars", "C. Number of ports", "D. Actuation speed"], answer: "C. Number of ports" },
+            { q: "44. Which type of pneumatic actuator uses air pressure to move in one direction and relies on a spring to return to its original position?", options: ["A. Rotary Actuator", "B. Double-Acting Cylinder", "C. Single-Acting Cylinder", "D. Spool Valve"], answer: "C. Single-Acting Cylinder" },
+            { q: "45. Electropneumatics is the integration of pneumatic systems with:", options: ["A. Hydraulic control", "B. Electrical control", "C. Manual mechanical levers", "D. Internal combustion engines"], answer: "B. Electrical control" },
+            { q: "46. Which device forms the interface between the electrical signal control section and the pneumatic power section?", options: ["A. Limit switch", "B. Solenoid-actuated directional control valve", "C. Push button", "D. Air Compressor"], answer: "B. Solenoid-actuated directional control valve" },
+            { q: "47. An electrically actuated switch that contains a coil and contactors, used to switch large currents with a low voltage signal, is a:", options: ["A. Proximity sensor", "B. Relay", "C. Rotary actuator", "D. Pressure regulator"], answer: "B. Relay" },
+            { q: "48. What type of push button returns to its unactuated position immediately when released?", options: ["A. Maintained contact", "B. Detent", "C. Momentary (Temporary)", "D. Latching"], answer: "C. Momentary (Temporary)" },
+            { q: "49. A switch that is actuated by the physical position of a moving fluid power component (like a piston rod) is termed a:", options: ["A. Limit switch", "B. Relay", "C. Solenoid", "D. Contactor"], answer: "A. Limit switch" },
+            { q: "50. What device is used to process electrical signals and execute programmable logic in an electropneumatic system?", options: ["A. Air reservoir", "B. FRL unit", "C. Programmable Logic Controller (PLC)", "D. Rotameter"], answer: "C. Programmable Logic Controller (PLC)" },
+            { q: "54. In the context of measurement principles, what determines the consistency of repeated measurements?", options: ["A. Accuracy", "B. Precision", "C. Resolution", "D. Sensitivity"], answer: "B. Precision" },
+            { q: "55. Which measurement principle describes the ability of an instrument to detect small changes?", options: ["A. Sensitivity", "B. Range", "C. Span", "D. Accuracy"], answer: "A. Sensitivity" },
+            { q: "56. In a control system, what term is used to describe the magnitude of the difference between the measured variable and the setpoint?", options: ["A. Duration", "B. Manipulated variable", "C. Error", "D. Disturbance"], answer: "C. Error" },
+            { q: "57. Which control strategy is known for predicting future error trends based on the rate of change?", options: ["A. Proportional Control (P)", "B. Integral Control (I)", "C. Derivative Control (D)", "D. On-off Control"], answer: "C. Derivative Control (D)" },
+            { q: "58. What happens in a system that utilizes positive feedback?", options: ["A. It reduces the difference between the measured value and the desired value", "B. It stabilizes the system", "C. It reinforces changes, leading to amplification or instability", "D. It completely eliminates steady-state error"], answer: "C. It reinforces changes, leading to amplification or instability" },
+            { q: "59. Which type of process variable represents inputs that can cause the controlled variables to deviate from their respective set points?", options: ["A. Manipulated variables", "B. Output variables", "C. Disturbance variables", "D. Measured variables"], answer: "C. Disturbance variables" },
+            { q: "60. In a tag numbering system like 'LT-202', what does the first letter 'L' identify?", options: ["A. The location of the instrument", "B. The type of process variable being measured", "C. The loop number", "D. The specific standard used"], answer: "B. The type of process variable being measured" },
+            { q: "61. What does a 'bow tie' shape represent in a P&ID?", options: ["A. A pump", "B. A control room indicator", "C. A programmable logic controller", "D. A valve"], answer: "D. A valve" },
+            { q: "62. Which of the following is considered an open digital protocol in process control signal technology?", options: ["A. Proprietary OS", "B. Internal DCS", "C. FOUNDATION Fieldbus", "D. Closed Loop System"], answer: "C. FOUNDATION Fieldbus" },
+            { q: "63. In P&ID symbols, what do two circles connected by a solid line represent?", options: ["A. Pneumatic signal", "B. Mechanical link", "C. Capillary tube", "D. Hydraulic signal"], answer: "B. Mechanical link" },
+            { q: "64. What device receives data from a measurement instrument, compares it to a programmed setpoint, and signals a control element to take corrective action?", options: ["A. Indicator", "B. Sensor", "C. Controller", "D. Transmitter"], answer: "C. Controller" },
+            { q: "65. Which engineering law describes the relationship between the force applied to an elastic material and the resulting deformation?", options: ["A. Ohm's Law", "B. Newton's First Law", "C. Hooke's Law", "D. Boyle's Law"], answer: "C. Hooke's Law" },
+            { q: "66. What is the mathematical expression for Boyle's Law?", options: ["A. V = I x R", "B. F = k x x", "C. F = m x a", "D. P1V1 = P2V2"], answer: "D. P1V1 = P2V2" },
+            { q: "67. A pressure transmitter in a 4-20mA current loop sends a 10mA signal across a 250 ohm resistor. According to Ohm's Law, what is the voltage across the resistor?", options: ["A. 2.5V", "B. 5V", "C. 10V", "D. 25V"], answer: "A. 2.5V" },
+            { q: "68. According to Newton's Second Law of Motion, the force acting on an object is equal to:", options: ["A. Mass divided by acceleration", "B. Mass times its acceleration", "C. Velocity times time", "D. Volume times pressure"], answer: "B. Mass times its acceleration" },
+            { q: "69. How is mechanical strain defined?", options: ["A. The internal force per unit area that develops within a material", "B. A dimensionless ratio of the change in length to the original length", "C. The stiffness of an elastic object", "D. The total measurement limits of an instrument"], answer: "B. A dimensionless ratio of the change in length to the original length" },
+            { q: "70. A load cell consists of a spring with a stiffness of 500 N/m. If a force of 200 N is applied, how much will the spring compress?", options: ["A. 0.2 m", "B. 0.4 m", "C. 2.5 m", "D. 4.0 m"], answer: "B. 0.4 m" },
+            { q: "71. If a pressure transmitter measures gas pressure from 50 kPa to 500 kPa, what is the instrument's range?", options: ["A. 450 kPa", "B. 50 kPa to 500 kPa", "C. 550 kPa", "D. 50 kPa"], answer: "B. 50 kPa to 500 kPa" },
+            { q: "72. What component takes the signal from a sensor or transducer, amplifies, conditions, and transmits it over long distances?", options: ["A. Transmitter", "B. Sensor", "C. Controller", "D. Actuator"], answer: "A. Transmitter" },
+            { q: "73. Which mechanical pressure measuring device contains an accordion-like metal structure that expands or contracts with pressure changes?", options: ["A. Bourdon Tube", "B. Diaphragm Gauge", "C. Bellows Gauge", "D. Manometer"], answer: "C. Bellows Gauge" },
+            { q: "74. What does MEMS stand for in the context of pressure sensors?", options: ["A. Microelectromechanical Systems", "B. Mechanical Energy Measurement Systems", "C. Miniature Electronic Modular Sensors", "D. Multi-Element Measuring Systems"], answer: "A. Microelectromechanical Systems" },
+            { q: "75. Which level measuring device uses changes in light transmission through a liquid?", options: ["A. Ultrasonic Level Sensor", "B. Radar Level Sensor", "C. Optical Level Sensor", "D. Capacitive Level Sensor"], answer: "C. Optical Level Sensor" },
+            { q: "76. Which electronic level sensor is highly suitable for fuel storage tanks and underground reservoirs because it uses electrical resistance changes?", options: ["A. Resistive Tape Level Sensor", "B. Optical Sensor", "C. Float Level Gauge", "D. Dipstick"], answer: "A. Resistive Tape Level Sensor" },
+            { q: "77. What is a primary limitation of a sight glass level indicator?", options: ["A. It is extremely expensive", "B. It is limited to transparent fluids", "C. It requires electrical power", "D. It is highly susceptible to foam"], answer: "B. It is limited to transparent fluids" },
+            { q: "78. Which flow measuring device detects vortices created by a bluff body in a fluid stream to calculate flow?", options: ["A. Rotameter", "B. Turbine Flow Meter", "C. Vortex Flow Meter", "D. Ultrasonic Flow Meter"], answer: "C. Vortex Flow Meter" },
+            { q: "79. Which flow meter is generally limited to low-flow applications and measures heat transfer in a fluid to determine mass flow rate?", options: ["A. Thermal Mass Flow Meter", "B. Coriolis Flow Meter", "C. Orifice Plate Flow Meter", "D. Magnetic Flow Meter"], answer: "A. Thermal Mass Flow Meter" },
+            { q: "80. Which mechanical temperature measuring device uses the expansion of mercury or alcohol in a sealed tube?", options: ["A. Pressure Thermometer", "B. Liquid-in-Glass Thermometer", "C. Bimetallic Strip Thermometer", "D. Thermocouple"], answer: "B. Liquid-in-Glass Thermometer" },
+            { q: "81. Which semiconductor device has a resistance that changes significantly with temperature and is common in home appliances?", options: ["A. RTD", "B. Thermocouple", "C. Thermistor", "D. Pyrometer"], answer: "C. Thermistor" },
+            { q: "82. What is a key limitation of an infrared thermometer?", options: ["A. It requires long signal conditioning", "B. It is easily broken due to fragile glass", "C. It is affected by surface emissivity", "D. It has a very slow response time"], answer: "C. It is affected by surface emissivity" },
+            { q: "83. According to Pascal's Law, what happens to a pressure applied to a confined fluid or gas?", options: ["A. It decreases exponentially over distance", "B. It is transmitted equally in all directions", "C. It is converted entirely into heat", "D. It reduces the total volume by half"], answer: "B. It is transmitted equally in all directions" },
+            { q: "84. In a pneumatic system, what component is responsible for storing compressed air for a consistent supply?", options: ["A. Compressor", "B. Lubricator", "C. Air Reservoir", "D. Actuator"], answer: "C. Air Reservoir" },
+            { q: "85. What is the function of a lubricator in an Air Service Unit?", options: ["A. To remove contaminants from the air", "B. To control the air pressure within the system", "C. To reduce internal friction in tools by releasing a controlled mist of oil", "D. To regulate the direction of airflow"], answer: "C. To reduce internal friction in tools by releasing a controlled mist of oil" },
+            { q: "86. What is a known limitation of pneumatic systems?", options: ["A. They use toxic fluids", "B. They have a limited force output compared to hydraulics", "C. They pose a severe fire hazard", "D. They cannot be used in the food industry"], answer: "B. They have a limited force output compared to hydraulics" },
+            { q: "87. When following pneumatic safety guidelines, what is the maximum permissible pressure that should not be exceeded?", options: ["A. 100 kPa or 1 bar", "B. 300 kPa or 3 bars", "C. 600 kPa or 6 bars", "D. 1000 kPa or 10 bars"], answer: "C. 600 kPa or 6 bars" },
+            { q: "88. In the alphabetic/numeric naming system for valve ports, what does the number '1' (or letter 'P') signify?", options: ["A. Working port", "B. Supply/Pressure port", "C. Exhaust port", "D. Pilot port"], answer: "B. Supply/Pressure port" },
+            { q: "89. A valve that controls flow to and exhaust from an actuator using three ports is called a:", options: ["A. Two-Way Directional Valve", "B. Three-Way Directional Valve", "C. Check Valve", "D. Pressure Relief Valve"], answer: "B. Three-Way Directional Valve" },
+            { q: "90. Which mounting angle style utilizes a sub-plate?", options: ["A. In-line", "B. Rotary", "C. Manifold", "D. Sub-plate"], answer: "D. Sub-plate" },
+            { q: "91. What type of directional control valve is characterized by having a 'mid position closed'?", options: ["A. 2/2-Way valve", "B. 3/2-Way valve", "C. 4/2-Way valve", "D. 5/3-Way valve"], answer: "D. 5/3-Way valve" },
+            { q: "92. Which ISO standard dictates the port marking of pneumatic direction control valves?", options: ["A. ISO 1219-1", "B. ISO 5599", "C. ISO 6432", "D. CETOP RP41"], answer: "B. ISO 5599" },
+            { q: "93. Which component falls under the 'Signal input' section of an electropneumatic system?", options: ["A. Cylinders", "B. Directional control valves", "C. Push button switches", "D. Relays"], answer: "C. Push button switches" },
+            { q: "94. What is another term for a 'maintained contact' push button switch?", options: ["A. Momentary switch", "B. Limit switch", "C. Detent switch", "D. Proximity switch"], answer: "C. Detent switch" },
+            { q: "95. On a standard industrial push button, terminal numbers 3 and 4 denote what type of contact?", options: ["A. Normally closed (NC) contacts", "B. Normally open (NO) contacts", "C. Ground connections", "D. Coil connections"], answer: "B. Normally open (NO) contacts" },
+            { q: "96. A mechanical position sensor that actuates due to the position of a fluid power component is better known as a:", options: ["A. Relay", "B. Contactor", "C. Limit switch", "D. Solenoid"], answer: "C. Limit switch" },
+            { q: "97. In a relay, what occurs immediately when power is applied to the relay coil?", options: ["A. The air pressure drops to zero", "B. The core magnetizes, pulling the contact assembly in", "C. The system resets", "D. The flow of air is reversed mechanically"], answer: "B. The core magnetizes, pulling the contact assembly in" },
+            { q: "98. In signal processing for electropneumatics, which pneumatic valve serves the equivalent function of a logical OR gate?", options: ["A. Shuttle valve", "B. Two-pressure valve", "C. 3/2 way NO valve", "D. Check valve"], answer: "A. Shuttle valve" },
+            { q: "99. Which component acts as the 'final control element' interfacing the electrical signal control section and the pneumatic power section?", options: ["A. Pushbutton", "B. Electropneumatically operated directional control valve", "C. Pneumatic motor", "D. Programmable logic controller (PLC)"], answer: "B. Electropneumatically operated directional control valve" },
+            { q: "100. Electropneumatic systems are widely utilized in which of the following applications?", options: ["A. Basic liquid-in-glass thermometry", "B. Simple sight glass monitoring", "C. Automated ventilators and fluid dispensing systems in medical equipment", "D. Manually operated hydraulic jacks"], answer: "C. Automated ventilators and fluid dispensing systems in medical equipment" }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answeredQuestions = new Array(questionsData.length).fill(false);
+
+        const questionTextElement = document.getElementById("question-text");
+        const optionsContainerElement = document.getElementById("options-container");
+        const progressTextElement = document.getElementById("progress-text");
+        const scoreTextElement = document.getElementById("score-text");
+        const prevBtn = document.getElementById("prev-btn");
+        const nextBtn = document.getElementById("next-btn");
+
+        function loadQuestion() {
+            const currentQuestion = questionsData[currentQuestionIndex];
+            
+            // Update UI
+            questionTextElement.innerText = currentQuestion.q;
+            progressTextElement.innerText = `Question ${currentQuestionIndex + 1} of ${questionsData.length}`;
+            scoreTextElement.innerText = `Score: ${score}`;
+            
+            // Clear previous options
+            optionsContainerElement.innerHTML = "";
+
+            // Create buttons for options
+            currentQuestion.options.forEach(option => {
+                const button = document.createElement("button");
+                button.innerText = option;
+                button.classList.add("option-btn");
+                
+                // If question was already answered, disable buttons and show correct/wrong state
+                if (answeredQuestions[currentQuestionIndex]) {
+                    button.disabled = true;
+                    if (option === currentQuestion.answer) {
+                        button.classList.add("correct");
+                    }
+                } else {
+                    button.onclick = () => selectAnswer(button, option, currentQuestion.answer);
+                }
+
+                optionsContainerElement.appendChild(button);
+            });
+
+            // Update Navigation Buttons state
+            prevBtn.disabled = currentQuestionIndex === 0;
+            nextBtn.disabled = currentQuestionIndex === questionsData.length - 1;
+        }
+
+        function selectAnswer(selectedButton, selectedOption, correctAnswer) {
+            answeredQuestions[currentQuestionIndex] = true;
+
+            const isCorrect = selectedOption === correctAnswer;
+            
+            if (isCorrect) {
+                score++;
+                scoreTextElement.innerText = `Score: ${score}`;
+            }
+
+            const allButtons = optionsContainerElement.querySelectorAll(".option-btn");
+            allButtons.forEach(button => {
+                button.disabled = true; 
+                if (button.innerText === correctAnswer) {
+                    button.classList.add("correct");
+                }
+            });
+
+            if (!isCorrect) {
+                selectedButton.classList.add("wrong");
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < questionsData.length - 1) {
+                currentQuestionIndex++;
+                loadQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                loadQuestion();
+            }
+        }
+
+        function shuffleQuestions() {
+            // Fisher-Yates shuffle algorithm
+            for (let i = questionsData.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [questionsData[i], questionsData[j]] = [questionsData[j], questionsData[i]];
+            }
+            
+            // Reset everything for a fresh quiz
+            currentQuestionIndex = 0;
+            score = 0;
+            answeredQuestions = new Array(questionsData.length).fill(false);
+            
+            loadQuestion();
+        }
+
+        // Initialize the first question on load
+        loadQuestion();
+
+    </script>
+</body>
+</html>
